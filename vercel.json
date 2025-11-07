@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npm install --legacy-peer-deps && npm run build",
+  "buildCommand": "echo 'Using pre-built dist folder'",
   "outputDirectory": "dist",
-  "framework": "vite",
-  "installCommand": "npm install --legacy-peer-deps --force"
+  "framework": null,
+  "installCommand": "echo 'No install needed'"
 }

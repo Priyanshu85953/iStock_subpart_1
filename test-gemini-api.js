@@ -3,7 +3,7 @@ import Papa from 'papaparse';
 import fs from 'fs';
 
 // Load API key
-const API_KEY = 'AIzaSyBGcChRqGoYqXLzLmAzADs3HE7ZVFbM3t4';
+const API_KEY = 'enter your-api-key-here';
 const genAI = new GoogleGenerativeAI(API_KEY);
 
 // Read CSV file

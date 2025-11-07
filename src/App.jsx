@@ -10,14 +10,18 @@ import NaturalLanguageQuery from './components/NaturalLanguageQuery';
 import GeminiAnalysis from './components/GeminiAnalysis';
 import PatternDetection from './components/PatternDetection';
 import * as stockAnalysis from './analysis/stockAnalysis';
+import { demoStockData } from './data/demoData';
 
 function App() {
-  const [allData, setAllData] = useState([]);
-  const [filteredData, setFilteredData] = useState([]);
+  const [allData, setAllData] = useState(demoStockData);
+  const [filteredData, setFilteredData] = useState(demoStockData);
   const [patterns, setPatterns] = useState(null);
   const [queryResults, setQueryResults] = useState(null);
   const [generatedCode, setGeneratedCode] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
+  const [isDemoData, setIsDemoData] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 100;
 
   const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
   const genAI = API_KEY ? new GoogleGenAI({ apiKey: API_KEY }) : null;
@@ -26,6 +30,7 @@ function App() {
     const cleanedData = data.filter(row => row.Timestamp);
     setAllData(cleanedData);
     setFilteredData(cleanedData);
+    setIsDemoData(false);
   };
 
   const handleDateChange = (startDate, endDate) => {
@@ -175,6 +180,7 @@ Generate the code now:`;
       console.log('✅ Success! Results:', analysisResult);
       console.log('📊 Filtered data count:', analysisResult.data.length);
       setQueryResults(analysisResult);
+      setCurrentPage(1); // Reset to first page on new query
       setIsExecuting(false);
 
     } catch (error) {
@@ -204,12 +210,26 @@ Generate the code now:`;
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 text-gray-800 p-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 text-gray-800 p-4">
       <header className="text-center mb-8">
-        <h1 className="text-5xl font-extrabold text-gray-900">Stock Analysis Dashboard</h1>
+        <h1 className="text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          📊 Stock Analysis Dashboard
+        </h1>
+        <p className="text-gray-600 mt-2 text-sm md:text-base">AI-Powered Stock Market Analysis with Gemini</p>
       </header>
-      <main className="container mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+      <main className="container mx-auto max-w-7xl">
+        {isDemoData && (
+          <div className="mb-6 bg-gradient-to-r from-amber-100 to-amber-200 border-l-4 border-amber-500 p-4 rounded-lg shadow-md">
+            <div className="flex items-center">
+              <span className="text-2xl mr-3">🎨</span>
+              <div>
+                <p className="font-bold text-amber-900">Demo Mode Active</p>
+                <p className="text-amber-800 text-sm">You're viewing sample stock data. Upload your own CSV file to analyze real data!</p>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-8">
           <div className="md:col-span-1">
             <FileUpload onDataLoaded={handleDataLoaded} />
           </div>
@@ -217,7 +237,7 @@ Generate the code now:`;
             <Stats data={filteredData} />
           </div>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
           <div className="lg:col-span-1">
              <DateRangeSelector onDateChange={handleDateChange} />
           </div>
@@ -232,14 +252,14 @@ Generate the code now:`;
           <NaturalLanguageQuery onQuery={handleQuery} />
         </div>
         
-        {/* Code Display and Results Side by Side */}
+        {/* Code Display and Results */}
         {(generatedCode || queryResults) && (
-          <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Generated Code Display */}
+          <div className="mt-8 space-y-6">
+            {/* Generated Code Display - Collapsible */}
             {generatedCode && (
-              <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-6 rounded-xl shadow-2xl border border-gray-700">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xl font-bold text-white flex items-center">
+              <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-4 md:p-6 rounded-xl shadow-2xl border border-gray-700">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 gap-2">
+                  <h3 className="text-lg md:text-xl font-bold text-white flex items-center">
                     <span className="mr-2">🤖</span> Generated Code (Live)
                   </h3>
                   {isExecuting && (
@@ -252,15 +272,15 @@ Generate the code now:`;
                     </span>
                   )}
                 </div>
-                <div className="bg-gray-950 rounded-lg p-4 border border-green-900/30 shadow-inner overflow-hidden">
-                  <pre className="text-sm leading-relaxed overflow-x-auto max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-green-700 scrollbar-track-gray-800">
+                <div className="bg-gray-950 rounded-lg p-3 md:p-4 border border-green-900/30 shadow-inner">
+                  <pre className="text-xs md:text-sm leading-relaxed overflow-x-auto max-h-64 md:max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-green-700 scrollbar-track-gray-800">
                     <code className="language-javascript block whitespace-pre">
                       {generatedCode.split('\n').map((line, index) => (
-                        <div key={index} className="hover:bg-gray-800/50 px-2 -mx-2 transition-colors">
-                          <span className="select-none text-gray-600 inline-block w-10 text-right mr-4">
+                        <div key={index} className="hover:bg-gray-800/50 px-1 md:px-2 -mx-1 md:-mx-2 transition-colors">
+                          <span className="select-none text-gray-600 inline-block w-8 md:w-10 text-right mr-2 md:mr-4 text-xs">
                             {index + 1}
                           </span>
-                          <span className="text-green-400 font-mono text-sm">
+                          <span className="text-green-400 font-mono text-xs md:text-sm">
                             {line || ' '}
                           </span>
                         </div>
@@ -268,41 +288,118 @@ Generate the code now:`;
                     </code>
                   </pre>
                 </div>
-                <p className="text-gray-400 text-xs mt-3 flex items-center">
-                  <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <p className="text-gray-400 text-xs mt-2 flex items-center">
+                  <svg className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                   </svg>
-                  This code was dynamically generated by Gemini AI
+                  Dynamically generated by Gemini AI
                 </p>
               </div>
             )}
 
             {/* Query Results */}
             {queryResults && (
-              <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-200">
-                <h3 className="text-xl font-bold mb-4 flex items-center text-gray-900">
+              <div className="bg-gradient-to-br from-white via-blue-50 to-purple-50 p-4 md:p-6 rounded-2xl shadow-2xl border-2 border-blue-200">
+                <h3 className="text-lg md:text-2xl font-bold mb-4 flex items-center bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                   <span className="mr-2">📊</span> Execution Result
                 </h3>
-                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-5 rounded-lg border-l-4 border-blue-500 mb-4 shadow-sm">
-                  <p className="whitespace-pre-line text-gray-800 font-medium leading-relaxed">{queryResults.summary}</p>
+                
+                {/* Summary Section */}
+                <div className="bg-gradient-to-r from-blue-500 to-purple-600 p-4 md:p-5 rounded-xl shadow-lg mb-4 md:mb-5">
+                  <p className="whitespace-pre-line text-white font-semibold leading-relaxed text-sm md:text-lg">
+                    {queryResults.summary}
+                  </p>
                 </div>
-                {queryResults.data && queryResults.data.length > 0 && (
-                  <div>
-                    <p className="text-sm text-gray-600 mb-3 flex items-center font-semibold">
-                      <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
-                        <path fillRule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clipRule="evenodd" />
-                      </svg>
-                      Found {queryResults.data.length} matching records
-                    </p>
-                    <div className="max-h-80 overflow-y-auto overflow-x-auto rounded-lg border border-gray-200 shadow-sm scrollbar-thin scrollbar-thumb-blue-500 scrollbar-track-gray-100">
-                      <DataTable data={queryResults.data.slice(0, 100)} />
+                
+                {/* Data Table Section */}
+                {queryResults.data && queryResults.data.length > 0 && (() => {
+                  const totalPages = Math.ceil(queryResults.data.length / rowsPerPage);
+                  const indexOfLastRow = currentPage * rowsPerPage;
+                  const indexOfFirstRow = indexOfLastRow - rowsPerPage;
+                  const currentRows = queryResults.data.slice(indexOfFirstRow, indexOfLastRow);
+                  
+                  return (
+                    <div className="space-y-4">
+                      <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-3 rounded-lg shadow-md">
+                        <p className="text-white font-bold flex items-center justify-center text-base md:text-lg">
+                          <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
+                            <path fillRule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clipRule="evenodd" />
+                          </svg>
+                          Found {queryResults.data.length} Matching Records 🎯
+                        </p>
+                      </div>
+                      
+                      <div className="max-h-[500px] overflow-y-auto rounded-xl border-2 border-blue-300 shadow-xl scrollbar-thin scrollbar-thumb-blue-500 scrollbar-track-gray-100">
+                        <table className="min-w-full divide-y divide-gray-300 bg-white">
+                          <thead className="bg-gradient-to-r from-blue-600 to-purple-600 sticky top-0 z-10">
+                            <tr>
+                              {Object.keys(queryResults.data[0]).map((key) => (
+                                <th key={key} className="px-4 py-3 text-left text-xs md:text-sm font-bold text-white uppercase tracking-wider">
+                                  {key}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {currentRows.map((row, index) => (
+                              <tr key={index} className="hover:bg-blue-50 transition-colors duration-150">
+                                {Object.values(row).map((value, i) => (
+                                  <td key={i} className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 font-medium">
+                                    {typeof value === 'number' ? value.toLocaleString() : value.toString()}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      
+                      {/* Pagination Controls */}
+                      {queryResults.data.length > rowsPerPage && (
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-md">
+                          <div className="text-sm text-gray-700 font-medium">
+                            Showing <span className="font-bold text-blue-600">{indexOfFirstRow + 1}</span> to{' '}
+                            <span className="font-bold text-blue-600">{Math.min(indexOfLastRow, queryResults.data.length)}</span> of{' '}
+                            <span className="font-bold text-purple-600">{queryResults.data.length}</span> records
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                              disabled={currentPage === 1}
+                              className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200 ${
+                                currentPage === 1
+                                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                  : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-md hover:shadow-lg transform hover:scale-105'
+                              }`}
+                            >
+                              ← Previous
+                            </button>
+                            <span className="px-4 py-2 bg-gradient-to-r from-blue-100 to-purple-100 rounded-lg shadow-sm font-bold text-gray-700 border border-blue-300">
+                              {currentPage} / {totalPages}
+                            </span>
+                            <button
+                              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                              disabled={currentPage === totalPages}
+                              className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200 ${
+                                currentPage === totalPages
+                                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                  : 'bg-gradient-to-r from-purple-500 to-purple-600 text-white hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transform hover:scale-105'
+                              }`}
+                            >
+                              Next →
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    {queryResults.data.length > 100 && (
-                      <p className="text-xs text-gray-500 mt-2 italic">
-                        * Showing first 100 records out of {queryResults.data.length} total matches
-                      </p>
-                    )}
+                  );
+                })()}
+                
+                {/* No Data Message */}
+                {(!queryResults.data || queryResults.data.length === 0) && (
+                  <div className="bg-gray-100 p-6 rounded-xl text-center">
+                    <p className="text-gray-500 text-lg">📭 No matching data found</p>
                   </div>
                 )}
               </div>

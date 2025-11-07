@@ -1,76 +1,26 @@
-# 📈 Stock Data Analysis Dashboard
+# � Stock Analysis Dashboard
 
-A comprehensive, AI-powered stock analysis dashboard built with React, Recharts, and Google Gemini API. Analyze stock data with natural language queries, detect price patterns, identify support/resistance levels, and visualize trends with advanced charting capabilities.
+An AI-powered stock market analysis dashboard built with React, Vite, and Google's Gemini AI. Analyze stock data with natural language queries, visualize trends with interactive charts, and detect patterns automatically.
+
+![Stock Analysis Dashboard](https://img.shields.io/badge/React-18.3-blue) ![Vite](https://img.shields.io/badge/Vite-5.4-purple) ![Gemini AI](https://img.shields.io/badge/Gemini-AI-green)
 
 ## ✨ Features
 
-### 📊 Core Functionality
-- **CSV File Upload**: Import stock data with columns (Timestamp, Open, High, Low, Close, Volume)
-- **Date Range Filtering**: Analyze specific time periods with an intuitive date selector
-- **Interactive Data Table**: View and navigate through stock data with pagination
-- **Real-time Statistics**: Display key metrics (min/max prices, date ranges, total records)
+- 🤖 **AI-Powered Analysis**: Ask questions in natural language and let Gemini AI generate custom code to analyze your data
+- 📈 **Interactive Charts**: Beautiful, responsive charts with support for moving averages, volume, and technical indicators
+- 🎯 **Pattern Detection**: Automatically detect support/resistance levels and price cycles
+- 📅 **Date Range Filtering**: Filter data by custom date ranges with an intuitive calendar picker
+- 📊 **Real-time Statistics**: View key metrics like average price, volume, highs, and lows
+- 🎨 **Demo Mode**: Explore features with sample data before uploading your own
+- 📱 **Mobile Responsive**: Works seamlessly on desktop, tablet, and mobile devices
 
-### 🤖 AI-Powered Analysis (Google Gemini)
-- **Natural Language Queries**: Ask questions in plain English
-  - "How many times did the stock reach 530 and bounce back?"
-  - "Find cycles around 532 with 2% tolerance"
-  - "Show me support and resistance levels"
-  - "What's the average volume when price is around 532?"
-  - "Calculate 20-day moving average"
-- **Intelligent Function Calling**: Gemini automatically detects the right analysis to run
-- **Comprehensive Insights**: Get AI-generated trend analysis and trading recommendations
-
-### 📉 Pattern Detection
-- **Price Cycle Detection**: Identify when prices reach a level, rise, and return
-  - Customizable anchor price, tolerance percentage, and minimum peak height
-  - View cycle count, average duration, and average peak prices
-  - Export results to CSV/JSON
-- **Support & Resistance Levels**: Automatically detect key price levels
-  - Identify the strongest support and resistance points
-  - See touch count for each level
-  - Visual representation on charts
-
-### 📈 Advanced Analytics
-- **Moving Averages**: 
-  - Simple Moving Average (SMA) for any period
-  - Exponential Moving Average (EMA) for any period
-  - Toggle SMA(20), SMA(50), and EMA(12) directly on charts
-- **Volatility Indicators**: 
-  - Annualized volatility calculation
-  - Rolling volatility over custom periods
-  - Standard deviation and average daily returns
-- **Volume Analysis**: 
-  - Analyze volume patterns at specific price levels
-  - Volume visualization on price charts
-- **Momentum Indicators**: 
-  - Price momentum calculation
-  - Rate of Change (ROC) indicators
-- **Bounce Success Rate**: 
-  - Calculate success rate of bounces from support levels
-  - Customizable success thresholds
-
-### 📊 Advanced Charting
-- **Interactive Price Charts**: Zoom, pan, and explore your data
-- **Multiple Overlays**:
-  - Moving averages (SMA 20/50, EMA 12)
-  - Volume bars
-  - Support/resistance lines
-  - Price cycle highlighting
-- **Customizable Views**: Toggle different indicators on/off
-- **Professional Visualization**: Built with Recharts for smooth performance
-
-### 💾 Data Export
-- Export analysis results to CSV
-- Export complete analyses to JSON
-- Download cycle detection results
-- Export support/resistance data
-
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
+
 - Node.js (v16 or higher)
 - npm or yarn
-- Google Gemini API Key ([Get one here](https://makersuite.google.com/app/apikey))
+- Google Gemini API key ([Get one here](https://aistudio.google.com/app/apikey))
 
 ### Installation
 
@@ -85,136 +35,176 @@ A comprehensive, AI-powered stock analysis dashboard built with React, Recharts,
    npm install
    ```
 
-3. **Configure Gemini API Key**
-   ```bash
-   # Copy the example environment file
-   cp .env.example .env
+3. **Set up environment variables**
    
-   # Edit .env and add your Gemini API key
-   VITE_GEMINI_API_KEY=your_actual_api_key_here
-   ```
+   Create a `.env` file in the root directory:
+   ```bash
+   VITE_GEMINI_API_KEY=your_gemini_api_key_here
 
-4. **Start the development server**
+   you can also use api key in 'test-api-key.js' file
+   ```
+   
+   To get your API key:
+   - Visit [Google AI Studio](https://aistudio.google.com/app/apikey)
+   - Sign in with your Google account
+   - Click "Create API Key"
+   - Copy and paste it into your `.env` file
+
+4. **Run the development server**
    ```bash
    npm run dev
    ```
 
 5. **Open your browser**
+   
    Navigate to `http://localhost:5173` (or the port shown in your terminal)
 
-## 📖 Usage Guide
+## � Available Scripts
 
-### 1. Upload Your Stock Data
-- Click "Upload CSV" and select your stock data file
-- Ensure your CSV has these columns: `Timestamp`, `Open`, `High`, `Low`, `Close`, `Volume`
-- The dashboard supports ~11,750 rows efficiently
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+- `npm run lint` - Run ESLint
 
-### 2. Select Date Range
-- Use the date range selector to filter data for specific periods
-- All analyses will automatically update based on the selected range
+## 📊 Usage
 
-### 3. Use Natural Language Queries
-Click on example queries or type your own:
-- **Price Bounces**: "How many times did the stock reach 530 and bounce back?"
-- **Cycle Detection**: "Find cycles around 532 with 2% tolerance from Jan 10 to Jan 20"
-- **Support/Resistance**: "Show me all support and resistance levels"
-- **Volume Analysis**: "What's the average volume when price cycles around 532?"
-- **Moving Averages**: "Calculate 20-day moving average"
-- **Volatility**: "What's the volatility of this stock?"
-- **Success Rates**: "Calculate success rate of bounces from 530 level"
+### Demo Mode
+When you first open the app, you'll see **60 days of realistic demo stock data**. This lets you explore all features before uploading your own CSV file.
 
-### 4. Manual Pattern Detection
-- Navigate to the "Pattern Detection" section
-- Enter:
-  - **Price Level A**: The anchor price (e.g., 530)
-  - **Tolerance %**: Acceptable variance (e.g., 2 for ±2%)
-  - **Min Peak Height**: Minimum rise above anchor price
-- Click "Detect Cycles" to see results
-- Switch to "Support & Resistance" tab for level detection
+### Uploading Your Data
 
-### 5. Visualize Results
-- View interactive charts with detected patterns
-- Toggle moving averages, volume, and other indicators
-- Support/resistance levels appear as dashed lines
-- Price cycles are highlighted as shaded areas
-- Export any results for further analysis
+1. Click the **"Upload CSV"** button
+2. Select a CSV file with stock data in this format:
+   ```csv
+   Timestamp,Open,High,Low,Close,Volume
+   2025-01-15T09:15:00+05:30,550.5,555.0,548.0,553.5,12345
+   ```
 
-## 🛠️ Technical Stack
+### Natural Language Queries
 
-- **Frontend Framework**: React 18
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS
-- **Charts**: Recharts
-- **AI Integration**: Google Gemini API (@google/generative-ai)
-- **CSV Parsing**: PapaParse
-- **Date Handling**: date-fns
+Ask questions in plain English:
+- "Show me all stocks where closing price is higher than opening price"
+- "What is the average closing price?"
+- "Find days with volume greater than 100,000"
+- "Calculate the highest price in February"
 
-## 🧮 Analysis Functions
+The AI will generate JavaScript code and execute it to answer your query!
 
-The dashboard includes these algorithmic trading-style analysis functions:
+### Chart Features
 
-1. **analyzePriceCycles**: Detect complete price cycles with customizable parameters
-2. **findPriceBounces**: Identify price bounces at specific levels
-3. **findSupportResistance**: Automatically detect support and resistance levels
-4. **calculateSMA**: Simple Moving Average for any period
-5. **calculateEMA**: Exponential Moving Average for any period
-6. **calculateVolatility**: Volatility indicators and metrics
-7. **analyzeVolumeAtLevel**: Volume analysis at specific price levels
-8. **calculateMomentum**: Price momentum and rate of change
-9. **calculateBounceSuccessRate**: Success rate of bounces from support levels
-10. **countPriceAbove**: Count instances when price crosses a threshold
+- **Toggle Volume**: View trading volume as bars
+- **Moving Averages**: Enable SMA(20), SMA(50), or EMA(12)
+- **Pattern Detection**: Set price levels and tolerance to find cycles
+- **Date Range**: Filter chart data by selecting start and end dates
 
-## 🔑 Gemini API Integration
+## 🛠️ Technologies Used
 
-### Model Configuration
-The dashboard uses **Gemini 1.5 Flash** by default for:
-- Fast response times
-- Cost efficiency
-- Excellent accuracy for financial queries
+- **React 18** - UI framework
+- **Vite** - Build tool and dev server
+- **Tailwind CSS** - Styling
+- **Recharts** - Chart library
+- **Google Gemini AI** - Natural language processing
+- **PapaParse** - CSV parsing
+- **Ant Design** - Date picker component
+- **dayjs** - Date manipulation
 
-You can switch to **Gemini 1.5 Pro** in the code for more complex pattern recognition.
+##  Project Structure
 
-### Function Calling
-The dashboard leverages Gemini's function calling feature to:
-1. Parse natural language queries
-2. Extract parameters (prices, dates, tolerances)
-3. Execute the appropriate analysis function
-4. Return structured results
+```
+Demo_1/
+ src/
+    components/         # React components
+       DataTable.jsx
+       DateRangeSelector.jsx
+       FileUpload.jsx
+       GeminiAnalysis.jsx
+       NaturalLanguageQuery.jsx
+       PatternDetection.jsx
+       Stats.jsx
+       StockChart.jsx
+    analysis/           # Stock analysis utilities
+       stockAnalysis.js
+    data/               # Demo data
+       demoData.js
+    App.jsx             # Main app component
+    main.jsx            # Entry point
+    index.css           # Global styles
+ public/                 # Static assets
+ .env                    # Environment variables (create this)
+ .gitignore              # Git ignore file
+ package.json
+ vite.config.js
+ tailwind.config.cjs
+ README.md
+```
 
-### Cost Optimization Tips
-- Gemini 1.5 Flash is more cost-effective for most queries
-- The dashboard caches system prompts to reduce token usage
-- Function calling is used instead of code generation for safety
+##  Environment Variables
 
-## 📊 Sample Data Format
+Create a `.env` file with the following:
 
-Your CSV file should look like this:
+```env
+VITE_GEMINI_API_KEY=your_actual_api_key_here
+```
+
+**Important**: Never commit your `.env` file to version control!
+
+##  Deployment
+
+### Deploy to Vercel
+
+1. Build the project:
+   ```bash
+   npm run build
+   ```
+
+2. Install Vercel CLI (if not already installed):
+   ```bash
+   npm install -g vercel
+   ```
+
+3. Deploy:
+   ```bash
+   vercel --prod
+   ```
+
+4. Add environment variables in Vercel dashboard:
+   - Go to your project settings
+   - Navigate to Environment Variables
+   - Add `VITE_GEMINI_API_KEY` with your API key
+
+##  Troubleshooting
+
+### API Key Issues
+- **404 Error**: Your API key is invalid. Get a new one from [Google AI Studio](https://aistudio.google.com/app/apikey)
+- **429 Error**: Rate limit exceeded. Wait a few minutes before making more requests
+
+### CSV Upload Issues
+- Ensure your CSV has the correct headers: `Timestamp,Open,High,Low,Close,Volume`
+- Check that dates are in ISO format: `2025-01-15T09:15:00+05:30`
+- Verify that numeric values don't contain commas or currency symbols
+
+##  Sample CSV Format
 
 ```csv
 Timestamp,Open,High,Low,Close,Volume
-2025-01-10 09:15:00,530.5,535.2,529.8,532.1,125000
-2025-01-10 09:30:00,532.1,533.5,531.0,531.8,98000
-...
+2025-01-15T09:15:00+05:30,550.50,555.00,548.00,553.50,12345
+2025-01-15T09:16:00+05:30,553.50,556.00,552.00,554.75,15678
 ```
 
-## 🤝 Contributing
+##  Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
-## 📄 License
+##  License
 
-This project is open source and available under the MIT License.
+MIT License - feel free to use this project for learning or commercial purposes.
 
-## 🙏 Acknowledgments
+##  Acknowledgments
 
-- Google Gemini API for AI-powered analysis
-- Recharts for beautiful visualizations
-- The React and Vite communities
-
-## 📞 Support
-
-For issues, questions, or suggestions, please open an issue in the repository.
+- [Google Gemini AI](https://ai.google.dev/) for the powerful language model
+- [Recharts](https://recharts.org/) for the beautiful chart library
+- [Tailwind CSS](https://tailwindcss.com/) for the utility-first CSS framework
 
 ---
 
-**Built with ❤️ using React, Gemini AI, and Tailwind CSS**
+**Made with  using React, Vite, and Gemini AI**

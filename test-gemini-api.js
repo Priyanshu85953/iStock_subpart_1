@@ -3,7 +3,7 @@ import Papa from 'papaparse';
 import fs from 'fs';
 
 // Load API key
-const API_KEY = 'AIzaSyCXd78-jI136LDxZa09rPSiOa_7S3Bj_ew';
+const API_KEY = 'AIzaSyBGcChRqGoYqXLzLmAzADs3HE7ZVFbM3t4';
 const genAI = new GoogleGenerativeAI(API_KEY);
 
 // Read CSV file
@@ -25,7 +25,7 @@ async function testQuery(query, testNumber) {
   console.log('='.repeat(80));
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'models/gemini-pro' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
 
     const prompt = `You are a stock data analyst. I have stock data with columns: Timestamp, Open, High, Low, Close, Volume.
 
@@ -52,7 +52,25 @@ const summary = \`Found \${result.length} records where opening price was betwee
 Return ONLY the JavaScript code, no explanations.`;
 
     console.log('📤 Sending request to Gemini API...');
-    const result = await model.generateContent(prompt);
+    
+    // Retry logic for rate limiting
+    let result;
+    let retries = 3;
+    while (retries > 0) {
+      try {
+        result = await model.generateContent(prompt);
+        break; // Success, exit retry loop
+      } catch (error) {
+        if (error.status === 429 && retries > 1) {
+          console.log(`⚠️ Rate limited. Waiting 10 seconds before retry... (${retries - 1} retries left)`);
+          await new Promise(resolve => setTimeout(resolve, 10000));
+          retries--;
+        } else {
+          throw error; // Re-throw if not rate limit or no retries left
+        }
+      }
+    }
+    
     const responseText = result.response.text();
     
     console.log('\n📥 Gemini Response:');
@@ -70,10 +88,37 @@ Return ONLY the JavaScript code, no explanations.`;
 
     // Execute the generated code
     console.log('\n⚙️ Executing code...');
-    const analysisResult = eval(`(function() { 
-      const filteredData = ${JSON.stringify(filteredData)};
-      return ${code};
-    })()`);
+    
+    // Add 'return' before the final object literal if needed
+    let processedCode = code.trim();
+    if (processedCode.match(/\({[\s\S]*}\);?\s*$/)) {
+      // Code ends with ({ ... }) - add return before it
+      processedCode = processedCode.replace(/\(({[\s\S]*})\);?\s*$/, 'return $1;');
+    }
+    
+    // Use Function constructor like App.jsx does
+    const executeCode = new Function('data', `
+      try {
+        const filteredData = data;
+        ${processedCode}
+        // Ensure we return the result with proper data
+        if (typeof result !== 'undefined') return result;
+        if (typeof filteredData !== 'undefined' && typeof summary !== 'undefined') {
+          return { summary, data: filteredData };
+        }
+        if (typeof summary !== 'undefined') {
+          return { summary, data: [] };
+        }
+        return { summary: 'Query executed but no result returned', data: [] };
+      } catch (error) {
+        return { 
+          summary: 'Error executing generated code: ' + error.message, 
+          data: [] 
+        };
+      }
+    `);
+    
+    const analysisResult = executeCode(filteredData);
     
     console.log('\n✅ SUCCESS! Results:');
     console.log('Summary:', analysisResult.summary);
@@ -113,10 +158,10 @@ async function runTests() {
     const result = await testQuery(testQueries[i], i + 1);
     results.push({ query: testQueries[i], ...result });
     
-    // Wait 2 seconds between requests to avoid rate limiting
+    // Wait 10 seconds between requests to avoid rate limiting
     if (i < testQueries.length - 1) {
-      console.log('\n⏳ Waiting 2 seconds before next test...');
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      console.log('\n⏳ Waiting 10 seconds before next test...');
+      await new Promise(resolve => setTimeout(resolve, 10000));
     }
   }
 

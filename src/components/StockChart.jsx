@@ -69,13 +69,15 @@ const StockChart = ({ data, patterns }) => {
   const CustomTooltip = ({ active, payload }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white p-3 border border-gray-300 rounded shadow-lg text-sm">
-          <p className="font-semibold">{payload[0].payload.date}</p>
-          <p className="text-blue-600">Close: ${payload[0].value}</p>
-          {showVolume && <p className="text-purple-600">Volume: {payload[0].payload.volume.toLocaleString()}</p>}
-          {showMA.sma20 && payload[0].payload.sma20 && <p className="text-green-600">SMA(20): ${payload[0].payload.sma20}</p>}
-          {showMA.sma50 && payload[0].payload.sma50 && <p className="text-orange-600">SMA(50): ${payload[0].payload.sma50}</p>}
-          {showMA.ema12 && payload[0].payload.ema12 && <p className="text-pink-600">EMA(12): ${payload[0].payload.ema12}</p>}
+        <div className="bg-gradient-to-br from-white to-blue-50 p-4 border-2 border-blue-300 rounded-xl shadow-2xl text-sm backdrop-blur-sm">
+          <p className="font-bold text-blue-800 mb-2 border-b border-blue-200 pb-1">
+            📅 {payload[0].payload.date}
+          </p>
+          <p className="text-blue-600 font-semibold">💰 Close: ${payload[0].value}</p>
+          {showVolume && <p className="text-purple-600 font-semibold">📊 Volume: {payload[0].payload.volume.toLocaleString()}</p>}
+          {showMA.sma20 && payload[0].payload.sma20 && <p className="text-green-600">📈 SMA(20): ${payload[0].payload.sma20}</p>}
+          {showMA.sma50 && payload[0].payload.sma50 && <p className="text-orange-600">📈 SMA(50): ${payload[0].payload.sma50}</p>}
+          {showMA.ema12 && payload[0].payload.ema12 && <p className="text-pink-600">📈 EMA(12): ${payload[0].payload.ema12}</p>}
         </div>
       );
     }
@@ -83,78 +85,90 @@ const StockChart = ({ data, patterns }) => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">📈 Stock Price Chart</h2>
+    <div className="bg-gradient-to-br from-white via-blue-50 to-purple-50 p-4 md:p-6 rounded-2xl shadow-xl border border-blue-100">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 space-y-3 md:space-y-0">
+        <h2 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          📈 Stock Price Chart
+        </h2>
         
         {/* Chart Controls */}
-        <div className="flex items-center space-x-4">
-          <label className="flex items-center space-x-1 text-sm cursor-pointer">
+        <div className="flex flex-wrap items-center gap-2 md:gap-4">
+          <label className="flex items-center space-x-1 text-xs md:text-sm cursor-pointer bg-white px-2 py-1 rounded-lg shadow-sm hover:shadow-md transition-shadow">
             <input
               type="checkbox"
               checked={showVolume}
               onChange={(e) => setShowVolume(e.target.checked)}
-              className="rounded"
+              className="rounded text-purple-600"
             />
-            <span>Volume</span>
+            <span className="font-medium">Volume</span>
           </label>
           
-          <div className="flex items-center space-x-2 border-l pl-4">
-            <span className="text-sm font-semibold text-gray-700">MA:</span>
-            <label className="flex items-center space-x-1 text-sm cursor-pointer">
+          <div className="flex items-center flex-wrap gap-2 border-l pl-2 md:pl-4">
+            <span className="text-xs md:text-sm font-semibold text-gray-700">MA:</span>
+            <label className="flex items-center space-x-1 text-xs md:text-sm cursor-pointer bg-white px-2 py-1 rounded-lg shadow-sm hover:shadow-md transition-shadow">
               <input
                 type="checkbox"
                 checked={showMA.sma20}
                 onChange={(e) => setShowMA({...showMA, sma20: e.target.checked})}
-                className="rounded"
+                className="rounded text-green-600"
               />
-              <span className="text-green-600">SMA(20)</span>
+              <span className="text-green-600 font-medium">SMA(20)</span>
             </label>
-            <label className="flex items-center space-x-1 text-sm cursor-pointer">
+            <label className="flex items-center space-x-1 text-xs md:text-sm cursor-pointer bg-white px-2 py-1 rounded-lg shadow-sm hover:shadow-md transition-shadow">
               <input
                 type="checkbox"
                 checked={showMA.sma50}
                 onChange={(e) => setShowMA({...showMA, sma50: e.target.checked})}
-                className="rounded"
+                className="rounded text-orange-600"
               />
-              <span className="text-orange-600">SMA(50)</span>
+              <span className="text-orange-600 font-medium">SMA(50)</span>
             </label>
-            <label className="flex items-center space-x-1 text-sm cursor-pointer">
+            <label className="flex items-center space-x-1 text-xs md:text-sm cursor-pointer bg-white px-2 py-1 rounded-lg shadow-sm hover:shadow-md transition-shadow">
               <input
                 type="checkbox"
                 checked={showMA.ema12}
                 onChange={(e) => setShowMA({...showMA, ema12: e.target.checked})}
-                className="rounded"
+                className="rounded text-pink-600"
               />
-              <span className="text-pink-600">EMA(12)</span>
+              <span className="text-pink-600 font-medium">EMA(12)</span>
             </label>
           </div>
         </div>
       </div>
 
       {/* Main Price Chart */}
-      <ResponsiveContainer width="100%" height={400}>
+      <ResponsiveContainer width="100%" height={window.innerWidth < 768 ? 300 : 450}>
         <ComposedChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+          <defs>
+            <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1}/>
+            </linearGradient>
+            <linearGradient id="colorVolume" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#a855f7" stopOpacity={0.8}/>
+              <stop offset="95%" stopColor="#a855f7" stopOpacity={0.1}/>
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="#e0e0ff" opacity={0.3} />
           <XAxis 
             dataKey="date" 
-            tick={{ fontSize: 12 }}
-            interval={Math.floor(chartData.length / 10)}
+            tick={{ fontSize: window.innerWidth < 768 ? 10 : 12, fill: '#6b7280' }}
+            interval={Math.floor(chartData.length / (window.innerWidth < 768 ? 5 : 10))}
           />
           <YAxis 
             yAxisId="price"
             domain={['auto', 'auto']}
-            tick={{ fontSize: 12 }}
+            tick={{ fontSize: window.innerWidth < 768 ? 10 : 12, fill: '#6b7280' }}
           />
           {showVolume && (
             <YAxis 
               yAxisId="volume"
               orientation="right"
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: window.innerWidth < 768 ? 10 : 12, fill: '#6b7280' }}
             />
           )}
           <Tooltip content={<CustomTooltip />} />
-          <Legend />
+          <Legend wrapperStyle={{ fontSize: window.innerWidth < 768 ? '12px' : '14px' }} />
 
           {/* Support and Resistance Lines */}
           {supportLevels.map((level, index) => (
@@ -162,9 +176,16 @@ const StockChart = ({ data, patterns }) => {
               key={`support-${index}`}
               y={parseFloat(level.level)} 
               yAxisId="price"
-              stroke="green" 
+              stroke="#22c55e" 
+              strokeWidth={2}
               strokeDasharray="5 5"
-              label={{ value: `Support: $${level.level}`, position: 'left', fill: 'green', fontSize: 11 }}
+              label={{ 
+                value: `Support: $${level.level}`, 
+                position: 'left', 
+                fill: '#22c55e', 
+                fontSize: window.innerWidth < 768 ? 10 : 11,
+                fontWeight: 'bold'
+              }}
             />
           ))}
           {resistanceLevels.map((level, index) => (
@@ -172,9 +193,16 @@ const StockChart = ({ data, patterns }) => {
               key={`resistance-${index}`}
               y={parseFloat(level.level)} 
               yAxisId="price"
-              stroke="red" 
+              stroke="#ef4444" 
+              strokeWidth={2}
               strokeDasharray="5 5"
-              label={{ value: `Resistance: $${level.level}`, position: 'left', fill: 'red', fontSize: 11 }}
+              label={{ 
+                value: `Resistance: $${level.level}`, 
+                position: 'left', 
+                fill: '#ef4444', 
+                fontSize: window.innerWidth < 768 ? 10 : 11,
+                fontWeight: 'bold'
+              }}
             />
           ))}
 
@@ -189,10 +217,10 @@ const StockChart = ({ data, patterns }) => {
                   x1={chartData[startIndex]?.date}
                   x2={chartData[endIndex]?.date}
                   yAxisId="price"
-                  stroke="#ff7300" 
-                  strokeOpacity={0.3}
-                  fill="#ff7300"
-                  fillOpacity={0.1}
+                  stroke="#f59e0b" 
+                  strokeOpacity={0.5}
+                  fill="#fbbf24"
+                  fillOpacity={0.15}
                 />
               );
             }
@@ -204,9 +232,9 @@ const StockChart = ({ data, patterns }) => {
             <Bar 
               dataKey="volume" 
               yAxisId="volume"
-              fill="#8884d8" 
-              opacity={0.3}
+              fill="url(#colorVolume)"
               name="Volume"
+              radius={[4, 4, 0, 0]}
             />
           )}
 
@@ -215,11 +243,11 @@ const StockChart = ({ data, patterns }) => {
             type="monotone" 
             dataKey="close" 
             yAxisId="price"
-            stroke="#2563eb" 
-            strokeWidth={2}
+            stroke="#3b82f6" 
+            strokeWidth={3}
             dot={false}
             name="Close Price"
-            activeDot={{ r: 6 }}
+            activeDot={{ r: 8, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }}
           />
 
           {/* Moving Averages */}
@@ -229,9 +257,10 @@ const StockChart = ({ data, patterns }) => {
               dataKey="sma20" 
               yAxisId="price"
               stroke="#22c55e" 
-              strokeWidth={1.5}
+              strokeWidth={2}
               dot={false}
               name="SMA(20)"
+              strokeDasharray="5 5"
             />
           )}
           {showMA.sma50 && (
@@ -240,9 +269,10 @@ const StockChart = ({ data, patterns }) => {
               dataKey="sma50" 
               yAxisId="price"
               stroke="#f97316" 
-              strokeWidth={1.5}
+              strokeWidth={2}
               dot={false}
               name="SMA(50)"
+              strokeDasharray="5 5"
             />
           )}
           {showMA.ema12 && (
@@ -251,22 +281,23 @@ const StockChart = ({ data, patterns }) => {
               dataKey="ema12" 
               yAxisId="price"
               stroke="#ec4899" 
-              strokeWidth={1.5}
+              strokeWidth={2}
               dot={false}
               name="EMA(12)"
+              strokeDasharray="3 3"
             />
           )}
         </ComposedChart>
       </ResponsiveContainer>
 
       {/* Chart Legend */}
-      <div className="mt-4 text-xs text-gray-600 bg-gray-50 p-3 rounded">
-        <p><strong>Chart Features:</strong></p>
-        <ul className="list-disc list-inside mt-1 space-y-1">
-          <li><span className="text-green-600 font-semibold">Green dashed lines</span> indicate support levels</li>
-          <li><span className="text-red-600 font-semibold">Red dashed lines</span> indicate resistance levels</li>
-          <li><span className="text-orange-600 font-semibold">Orange shaded areas</span> show detected price cycles</li>
-          <li>Toggle moving averages and volume to customize your view</li>
+      <div className="mt-4 text-xs md:text-sm text-gray-700 bg-gradient-to-r from-blue-50 to-purple-50 p-3 md:p-4 rounded-xl border border-blue-200">
+        <p className="font-bold text-blue-800 mb-2">📊 Chart Features:</p>
+        <ul className="list-disc list-inside space-y-1">
+          <li><span className="text-green-600 font-semibold">Green dashed lines</span> indicate support levels 📉</li>
+          <li><span className="text-red-600 font-semibold">Red dashed lines</span> indicate resistance levels 📈</li>
+          <li><span className="text-amber-600 font-semibold">Amber shaded areas</span> show detected price cycles 🔄</li>
+          <li className="text-blue-700">Toggle moving averages and volume to customize your view ⚙️</li>
         </ul>
       </div>
     </div>

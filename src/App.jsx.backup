@@ -1,0 +1,438 @@
+import { useState, useEffect } from 'react';
+import Papa from 'papaparse';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import FileUpload from './components/FileUpload';
+import DataTable from './components/DataTable';
+import Stats from './components/Stats';
+import DateRangeSelector from './components/DateRangeSelector';
+import StockChart from './components/StockChart';
+import NaturalLanguageQuery from './components/NaturalLanguageQuery';
+import GeminiAnalysis from './components/GeminiAnalysis';
+import PatternDetection from './components/PatternDetection';
+import * as stockAnalysis from './analysis/stockAnalysis';
+
+function App() {
+  const [allData, setAllData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
+  const [patterns, setPatterns] = useState(null);
+  const [queryResults, setQueryResults] = useState(null);
+
+  const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+  const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
+
+  const handleDataLoaded = (data) => {
+    const cleanedData = data.filter(row => row.Timestamp);
+    setAllData(cleanedData);
+    setFilteredData(cleanedData);
+  };
+
+  const handleDateChange = (startDate, endDate) => {
+    if (startDate && endDate) {
+      const filtered = allData.filter(d => {
+        const date = new Date(d.Timestamp);
+        return date >= startDate && date <= endDate;
+      });
+      setFilteredData(filtered);
+    }
+  };
+
+  const handlePatternsDetected = (detectedPatterns) => {
+    setPatterns(detectedPatterns);
+  };
+
+  const handleQuery = async (query) => {
+    if (!genAI) {
+      setQueryResults({ summary: 'Gemini API key not configured.', data: [] });
+      return;
+    }
+
+    try {
+      const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+      
+      // Create a detailed prompt instead of function calling
+      const prompt = `You are a stock data analyst. Analyze this query and provide specific parameters to extract from the data.
+
+Query: "${query}"
+
+Available functions and their parameters:
+1. analyzePriceCycles(anchorPrice, tolerancePercent, minPeakHeight) - Find price cycles
+2. findPriceBounces(priceLevel, tolerance) - Find price bounces
+3. findSupportResistance(threshold, tolerance) - Find support/resistance levels
+4. calculateSMA(period) - Calculate moving average
+5. calculateEMA(period) - Calculate exponential moving average
+6. calculateVolatility(period) - Calculate volatility
+7. analyzeVolumeAtLevel(priceLevel, tolerance) - Analyze volume at price level
+8. calculateMomentum(period) - Calculate momentum
+9. calculateBounceSuccessRate(supportLevel, tolerance, successThreshold) - Calculate bounce success rate
+10. countPriceAbove(priceLevel) - Count times price went above level
+
+Respond in this JSON format:
+{
+  "function": "function_name",
+  "parameters": { "param1": value1, "param2": value2 }
+}
+
+Example:
+Query: "How many times did price reach 530 and bounce back?"
+Response: {"function": "findPriceBounces", "parameters": {"priceLevel": 530, "tolerance": 2}}`;
+
+      const result = await model.generateContent(prompt);
+      const response = await result.response;
+      const text = response.text();
+      
+      // Try to parse JSON from response
+      let functionCall;
+      try {
+        // Extract JSON from markdown code blocks if present
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          functionCall = JSON.parse(jsonMatch[0]);
+        }
+      } catch (e) {
+        console.error('Failed to parse AI response:', e);
+      }
+
+      if (functionCall && functionCall.function && stockAnalysis[functionCall.function]) {
+        const analysisResult = stockAnalysis[functionCall.function]({ 
+          data: filteredData, 
+          ...functionCall.parameters 
+        });
+        setQueryResults(analysisResult);
+      } else {
+        // Fallback: try to detect query type manually
+        const lowerQuery = query.toLowerCase();
+        let analysisResult;
+        
+        if (lowerQuery.includes('support') || lowerQuery.includes('resistance')) {
+          analysisResult = stockAnalysis.findSupportResistance({ data: filteredData, threshold: 3, tolerance: 1 });
+        } else if (lowerQuery.includes('bounce')) {
+          const priceMatch = query.match(/\d+/);
+          const price = priceMatch ? parseFloat(priceMatch[0]) : 530;
+          analysisResult = stockAnalysis.findPriceBounces({ data: filteredData, priceLevel: price, tolerance: 2 });
+        } else if (lowerQuery.includes('cycle')) {
+          const priceMatch = query.match(/\d+/);
+          const price = priceMatch ? parseFloat(priceMatch[0]) : 532;
+          analysisResult = stockAnalysis.analyzePriceCycles({ 
+            data: filteredData, 
+            anchorPrice: price, 
+            tolerancePercent: 2,
+            minPeakHeight: 5
+          });
+        } else if (lowerQuery.includes('sma') || lowerQuery.includes('moving average')) {
+          const periodMatch = query.match(/\d+/);
+          const period = periodMatch ? parseInt(periodMatch[0]) : 20;
+          analysisResult = stockAnalysis.calculateSMA({ data: filteredData, period });
+        } else if (lowerQuery.includes('ema')) {
+          const periodMatch = query.match(/\d+/);
+          const period = periodMatch ? parseInt(periodMatch[0]) : 12;
+          analysisResult = stockAnalysis.calculateEMA({ data: filteredData, period });
+        } else if (lowerQuery.includes('volatility')) {
+          analysisResult = stockAnalysis.calculateVolatility({ data: filteredData, period: 20 });
+        } else if (lowerQuery.includes('volume')) {
+          const priceMatch = query.match(/\d+/);
+          const price = priceMatch ? parseFloat(priceMatch[0]) : 532;
+          analysisResult = stockAnalysis.analyzeVolumeAtLevel({ data: filteredData, priceLevel: price, tolerance: 2 });
+        } else if (lowerQuery.includes('momentum')) {
+          const periodMatch = query.match(/\d+/);
+          const period = periodMatch ? parseInt(periodMatch[0]) : 14;
+          analysisResult = stockAnalysis.calculateMomentum({ data: filteredData, period });
+        } else if (lowerQuery.includes('success rate')) {
+          const priceMatch = query.match(/\d+/);
+          const price = priceMatch ? parseFloat(priceMatch[0]) : 530;
+          analysisResult = stockAnalysis.calculateBounceSuccessRate({ 
+            data: filteredData, 
+            supportLevel: price, 
+            tolerance: 2,
+            successThreshold: 3
+          });
+        } else if (lowerQuery.includes('above')) {
+          const priceMatch = query.match(/\d+/);
+          const price = priceMatch ? parseFloat(priceMatch[0]) : 540;
+          analysisResult = stockAnalysis.countPriceAbove({ data: filteredData, priceLevel: price });
+        } else {
+          analysisResult = { 
+            summary: "I couldn't understand your query. Try: 'Show support and resistance levels', 'Find cycles around 532', or 'Calculate 20-day moving average'", 
+            data: [] 
+          };
+        }
+        
+        setQueryResults(analysisResult);
+      }
+    } catch (error) {
+      console.error('Error with Gemini API:', error);
+      setQueryResults({ 
+        summary: `Error processing query: ${error.message}. Try using one of the example queries.`, 
+        data: [] 
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 text-gray-800 p-4">
+      <header className="text-center mb-8">
+        <h1 className="text-5xl font-extrabold text-gray-900">Stock Analysis Dashboard</h1>
+      </header>
+      <main className="container mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+          <div className="md:col-span-1">
+            <FileUpload onDataLoaded={handleDataLoaded} />
+          </div>
+          <div className="md:col-span-2">
+            <Stats data={filteredData} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1">
+             <DateRangeSelector onDateChange={handleDateChange} />
+          </div>
+          <div className="lg:col-span-2">
+            <StockChart data={filteredData} patterns={patterns} />
+          </div>
+        </div>
+        <div className="mt-8">
+          <GeminiAnalysis data={filteredData} />
+        </div>
+        <div className="mt-8">
+          <NaturalLanguageQuery onQuery={handleQuery} />
+        </div>
+        {queryResults && (
+          <div className="mt-8 bg-white p-6 rounded-lg shadow-md">
+            <h3 className="text-xl font-bold mb-2">Query Results</h3>
+            <p className="mb-4">{queryResults.summary}</p>
+            <DataTable data={queryResults.data} />
+          </div>
+        )}
+        <PatternDetection data={filteredData} onPatternsDetected={handlePatternsDetected} />
+        <div className="mt-8">
+          <DataTable data={filteredData} />
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default App;
+          {
+            name: 'analyzePriceCycles',
+            description: 'Detects complete price cycles where the stock price reaches a level, goes up, and comes back down to the same level.',
+            parameters: {
+              type: 'object',
+              properties: {
+                anchorPrice: { type: 'number', description: 'The price level to detect cycles around (e.g., 532).' },
+                tolerancePercent: { type: 'number', description: 'Tolerance percentage for price matching (e.g., 2 for ±2%).' },
+                minPeakHeight: { type: 'number', description: 'Minimum height above anchor price for a valid cycle.' },
+                startDate: { type: 'string', description: 'Start date in ISO format (optional).' },
+                endDate: { type: 'string', description: 'End date in ISO format (optional).' },
+              },
+              required: ['anchorPrice'],
+            },
+          },
+          {
+            name: 'findPriceBounces',
+            description: 'Finds how many times the price reached a certain level and then bounced back.',
+            parameters: {
+              type: 'object',
+              properties: {
+                priceLevel: { type: 'number', description: 'The price level to check for bounces.' },
+                tolerance: { type: 'number', description: 'The tolerance percentage.' },
+              },
+              required: ['priceLevel', 'tolerance'],
+            },
+          },
+          {
+            name: 'findSupportResistance',
+            description: 'Identifies support and resistance levels based on price touches.',
+            parameters: {
+              type: 'object',
+              properties: {
+                threshold: { type: 'number', description: 'Minimum number of touches to consider a level significant (default: 3).' },
+                tolerance: { type: 'number', description: 'Tolerance percentage for grouping prices (default: 1).' },
+              },
+              required: [],
+            },
+          },
+          {
+            name: 'calculateSMA',
+            description: 'Calculates Simple Moving Average for the stock data.',
+            parameters: {
+              type: 'object',
+              properties: {
+                period: { type: 'number', description: 'The period for SMA calculation (e.g., 20, 50, 200).' },
+              },
+              required: ['period'],
+            },
+          },
+          {
+            name: 'calculateEMA',
+            description: 'Calculates Exponential Moving Average for the stock data.',
+            parameters: {
+              type: 'object',
+              properties: {
+                period: { type: 'number', description: 'The period for EMA calculation (e.g., 12, 26).' },
+              },
+              required: ['period'],
+            },
+          },
+          {
+            name: 'calculateVolatility',
+            description: 'Calculates volatility indicators and metrics for the stock.',
+            parameters: {
+              type: 'object',
+              properties: {
+                period: { type: 'number', description: 'Period for rolling volatility calculation (default: 20).' },
+              },
+              required: [],
+            },
+          },
+          {
+            name: 'analyzeVolumeAtLevel',
+            description: 'Analyzes volume patterns when price is at a specific level.',
+            parameters: {
+              type: 'object',
+              properties: {
+                priceLevel: { type: 'number', description: 'The price level to analyze volume for.' },
+                tolerance: { type: 'number', description: 'Tolerance percentage (default: 2).' },
+              },
+              required: ['priceLevel'],
+            },
+          },
+          {
+            name: 'calculateMomentum',
+            description: 'Calculates price momentum and rate of change indicators.',
+            parameters: {
+              type: 'object',
+              properties: {
+                period: { type: 'number', description: 'Period for momentum calculation (default: 14).' },
+              },
+              required: [],
+            },
+          },
+          {
+            name: 'calculateBounceSuccessRate',
+            description: 'Calculates the success rate of price bounces from a support level.',
+            parameters: {
+              type: 'object',
+              properties: {
+                supportLevel: { type: 'number', description: 'The support level to analyze.' },
+                tolerance: { type: 'number', description: 'Tolerance percentage (default: 2).' },
+                successThreshold: { type: 'number', description: 'Minimum price increase percentage to consider a successful bounce (default: 3).' },
+              },
+              required: ['supportLevel'],
+            },
+          },
+          {
+            name: 'countPriceAbove',
+            description: 'Counts how many times the price went above a certain level.',
+            parameters: {
+              type: 'object',
+              properties: {
+                priceLevel: { type: 'number', description: 'The price level to check against.' },
+              },
+              required: ['priceLevel'],
+            },
+          },
+        ],
+      },
+    });
+
+    try {
+      const chat = model.startChat({
+        history: [
+          {
+            role: 'user',
+            parts: [{
+              text: `You are a stock analysis assistant. Convert user queries about stock data into function calls. 
+              
+Available data columns: Timestamp, Open, High, Low, Close, Volume
+Current data range: ${filteredData.length} records
+
+Example queries:
+- "How many times did price reach 532 and bounce between Jan 10-20?" → analyzePriceCycles
+- "Find cycles around 530 with 2% tolerance" → analyzePriceCycles  
+- "Show me support and resistance levels" → findSupportResistance
+- "What's the average volume when price cycles around 532?" → analyzeVolumeAtLevel
+- "Calculate 20-day moving average" → calculateSMA
+- "What's the volatility?" → calculateVolatility
+- "Calculate success rate of bounces from 530" → calculateBounceSuccessRate`
+            }],
+          },
+          {
+            role: 'model',
+            parts: [{ text: 'I understand. I will analyze user queries and call the appropriate functions with the correct parameters.' }],
+          },
+        ],
+      });
+
+      const result = await chat.sendMessage(query);
+      const response = result.response;
+      const call = response.functionCalls()?.[0];
+
+      if (call) {
+        const { name, args } = call;
+        if (stockAnalysis[name]) {
+          const analysisResult = stockAnalysis[name]({ data: filteredData, ...args });
+          setQueryResults(analysisResult);
+        } else {
+          setQueryResults({ summary: `Unknown analysis function: ${name}`, data: [] });
+        }
+      } else {
+        const textResponse = response.text();
+        setQueryResults({ 
+          summary: textResponse || "I couldn't determine an analysis to run from your query. Try asking about cycles, bounces, support/resistance, or moving averages.", 
+          data: [] 
+        });
+      }
+    } catch (error) {
+      console.error('Error with Gemini API:', error);
+      setQueryResults({ 
+        summary: `Error processing query: ${error.message}`, 
+        data: [] 
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 text-gray-800 p-4">
+      <header className="text-center mb-8">
+        <h1 className="text-5xl font-extrabold text-gray-900">Stock Analysis Dashboard</h1>
+      </header>
+      <main className="container mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+          <div className="md:col-span-1">
+            <FileUpload onDataLoaded={handleDataLoaded} />
+          </div>
+          <div className="md:col-span-2">
+            <Stats data={filteredData} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1">
+             <DateRangeSelector onDateChange={handleDateChange} />
+          </div>
+          <div className="lg:col-span-2">
+            <StockChart data={filteredData} patterns={patterns} />
+          </div>
+        </div>
+        <div className="mt-8">
+          <GeminiAnalysis data={filteredData} />
+        </div>
+        <div className="mt-8">
+          <NaturalLanguageQuery onQuery={handleQuery} />
+        </div>
+        {queryResults && (
+          <div className="mt-8 bg-white p-6 rounded-lg shadow-md">
+            <h3 className="text-xl font-bold mb-2">Query Results</h3>
+            <p className="mb-4">{queryResults.summary}</p>
+            <DataTable data={queryResults.data} />
+          </div>
+        )}
+        <PatternDetection data={filteredData} onPatternsDetected={handlePatternsDetected} />
+        <div className="mt-8">
+          <DataTable data={filteredData} />
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default App;
